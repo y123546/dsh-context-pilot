@@ -33,7 +33,7 @@ const asarCandidates = () => {
   if (res) out.push(require('node:path').join(res, 'app.asar'));
   const exe = typeof process.execPath === 'string' ? process.execPath : '';
   if (exe) out.push(require('node:path').join(require('node:path').dirname(exe), 'resources', 'app.asar'));
-  /* 本机实测过的安装目录（DSH 在 D:\DeepSeek 与 D:\Deepseekharness 之间迁移过）。 */
+  /* 本机验证过的安装目录，仅作兜底；主路径是上面的运行时推导。 */
   out.push('D:\\Deepseekharness\\resources\\app.asar');
   out.push('D:\\DeepSeek\\resources\\app.asar');
   return out;

@@ -32,7 +32,7 @@ node tools/asar-query.cjs grep  --pattern compactIfNeeded --ext js --ctx 3
 node tools/asar-query.cjs extract --paths "/dsh/node_modules/@deepseek-ai/dsh-token-meter/lib/index.js" --out .
 ```
 
-默认 asar 路径 `D:\DeepSeek\resources\app.asar`，可用 `--asar` 覆盖。
+asar 路径不写死：`--asar` 显式指定优先，其次 `$DSH_ASAR`、`process.resourcesPath`、exe 同级 `resources`、本机历史安装目录，取第一个存在的（安装盘符因机器而异）。
 
 ### `dump-report.cjs` —— 读插件取证报告
 

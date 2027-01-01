@@ -20,7 +20,8 @@
  *   # 打印某文件的 package.json 关键字段
  *   node docs/reference/tools/asar-query.cjs pkg --path "/dsh/node_modules/@deepseek-ai/dsh-session/package.json"
  *
- * 默认 asar 路径：D:\\DeepSeek\\resources\\app.asar（可用 --asar 覆盖）
+ * asar 路径：--asar 显式指定 > $DSH_ASAR > process.resourcesPath > exe 同级 resources > 本机历史安装目录，
+ * 取第一个存在的。**不写死任何安装路径**（安装盘符/目录因机器而异，钉死会静默失效）。
  */
 const fs = require('node:fs');
 const path = require('node:path');
@@ -33,7 +34,7 @@ const getArg = (name, def) => {
 };
 const has = (name) => args.includes('--' + name);
 
-/* 默认 asar 路径不能钉死单一安装目录（DSH 安装位置会变：本机已从 D:\DeepSeek 迁到 D:\Deepseekharness）。
+/* 默认 asar 路径不能钉死单一安装目录（安装位置因机器而异，程序目录与数据目录可以不在同一块盘）。
  * 顺序：--asar > $DSH_ASAR > process.resourcesPath > exe 同级 resources > 历史路径，取第一个存在的。 */
 const asarCandidates = () => {
   const out = [];
@@ -42,7 +43,7 @@ const asarCandidates = () => {
   if (res) out.push(path.join(res, 'app.asar'));
   const exe = typeof process.execPath === 'string' ? process.execPath : '';
   if (exe) out.push(path.join(path.dirname(exe), 'resources', 'app.asar'));
-  /* 本机实测过的安装目录（DSH 在 D:\DeepSeek 与 D:\Deepseekharness 之间迁移过）。 */
+  /* 本机验证过的安装目录，仅作兜底；主路径是上面的运行时推导。 */
   out.push('D:\\Deepseekharness\\resources\\app.asar');
   out.push('D:\\DeepSeek\\resources\\app.asar');
   out.push('C:\\Program Files\\DeepSeek\\resources\\app.asar');
