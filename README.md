@@ -84,7 +84,7 @@ profile `package.json` 两处要改（以本机 `desktop` profile 为例）：
 | --- | --- |
 | `package.json`（根） | **可分发包清单**（name/version/license/repository/`dsh.bundle.patch`/`meta`）——市场按仓库根识别 |
 | `plugin/` | 插件本体（`entry.mjs` / `client.js` / 域模块 / `icon.svg` / 两个 patch 文件）——也是本机 `link:` 挂载目标 |
-| `test/` | 四套断言（contract / static / report / boot） |
+| `test/` | 五套断言（contract / static / report / boot / client-render） |
 | `docs/` | 设计与交接文档（含 `docs/setup.md` 部署矩阵、`docs/hub-publishing.md` 上架清单） |
 
 ## 当前状态
@@ -92,7 +92,7 @@ profile `package.json` 两处要改（以本机 `desktop` profile 为例）：
 **已完成**：M1–M5（用量读取 / 每轮注入 / 会话自说明 / HUD 弹窗 / 历史持久化）、R1–R21
 （智能思考 + 换档工具、压缩改工具触发、保留范围自算、全面审查加固、**压缩档位三选一**、
 工具后自检回执、回执按会话隔离、**用户手动改档的轮首知情**、**单档模型零注入 + 工具静默**）。**9 个域模块 + core**，`host.impl.mjs` **1836 → 518 行**。
-**测试**：contract 883 + static 84 + report 55 + boot 22 + client-render 33 = **1077 断言**全绿；关键回归均有变异验证。
+**测试**：contract 883 + static 85 + report 36 + boot 20 + client-render 33 = **1057 断言**全绿；关键回归均有变异验证。
 逐里程碑台账（含踩坑与实测数值）：[`docs/milestones.md`](docs/milestones.md)；
 早期进度历史存档：[`docs/status-archive.md`](docs/status-archive.md)。
 

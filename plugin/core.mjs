@@ -436,10 +436,18 @@ function candidatesOf({ envKey, rel }) {
    *   ② 插件在 asar 外（本地 link / node_modules 挂载）⇒ 用当前进程 exe 同级 `resources`；
    *   ③ 宿主导出的 `DSH_INSTALL_DIR`（形如 `<...>/app.asar/dsh/node_modules/@deepseek-ai/dsh`）截到 asar 根。
    * 末尾按路径去重（同一文件只探一次）。 */
+  /* 入参可能是 file:// URL（import.meta.url），也可能是**纯 Windows 路径**（DSH_INSTALL_DIR）。
+   * 纯路径绝不能喂给 fileURLToPath：无 scheme 会抛 ERR_INVALID_URL_SCHEME，而这条推导在
+   * 候选链中间 ⇒ 一旦抛错整条链就断了（比不推导更糟）。所以先判 scheme 再决定怎么解码。 */
   const asarFrom = (urlLike) => {
-    const s = String(urlLike || '');
-    const at = s.indexOf('/app.asar/');
-    return at > 0 ? fileURLToPath(s.slice(0, at + '/app.asar'.length)) : '';
+    const raw = String(urlLike || '').replace(/\\/g, '/');
+    const at = raw.indexOf('/app.asar/');
+    if (at <= 0) return '';
+    const head = raw.slice(0, at + '/app.asar'.length);
+    if (/^file:\/\//i.test(head)) {
+      try { return fileURLToPath(head); } catch { return ''; }
+    }
+    return /^[A-Za-z]:\//.test(head) ? head : '';
   };
   const selfAsar = asarFrom(import.meta.url);
   if (selfAsar) {
