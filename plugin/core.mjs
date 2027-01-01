@@ -24,7 +24,7 @@
 import { mkdirSync, readFileSync, statSync, writeFileSync, renameSync, unlinkSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 // B4（审查批次3）：wire 改为动态 import（见 M5 face 注册块）——静态相对导入解析回无参规范 URL
 // 命中进程缓存（P16），face 逻辑被冻结在重启版本；动态加载后 wire 随 impl 同批热换。
 
@@ -415,7 +415,8 @@ export function contextLedgerOf(pressure, measure, breakdown) {
 /* ─────────── 官方包解析（候选链：bare → env → resourcesPath → 硬编码） ───────────
  * R76（审查 S3）：`createUserMessage` 与 `defineTool` 两条候选链原先**结构逐字同构**（各 ~50 行），
  * 改一处漏一处的漂移面。现合并为一个参数化加载器；**行为逐字不变**：
- *   尝试顺序（bare → env → resourcesPath/app.asar → .unpacked → abs D: → abs unpacked）
+ *   尝试顺序（bare → env → resourcesPath/app.asar → .unpacked → self/app.asar → execPath/resources → DSH_INSTALL_DIR）
+ *   兜底一律由运行时推导，**不写死任何绝对路径/盘符**（安装目录因机器而异）
  *   每个候选先 import 后 require；probe 的形状与 via 命名（`<source>|import|require`、`bare|import`）不变。
  * 失败语义也不变：全失败 ⇒ 返回 `{ <exportName>: null, via: null, probe }`，调用方据此降级（绝不抛）。 */
 function candidatesOf({ envKey, rel }) {
@@ -427,17 +428,35 @@ function candidatesOf({ envKey, rel }) {
     out.push({ source: 'resourcesPath/app.asar', path: join(res, 'app.asar', ...rel) });
     out.push({ source: 'resourcesPath/app.asar.unpacked', path: join(res, 'app.asar.unpacked', ...rel) });
   }
-  /* 硬编码兜底不能钉死单一安装路径：本机 DSH 已从 D:\DeepSeek 迁到 D:\Deepseekharness，
-   * 旧兜底那条以前必然静默失效（resourcesPath 缺失时整条链就断了）。
-   * 改为先由当前进程 exe 推导 resources，再补历史路径；末尾去重（同一路径只探一次）。 */
+  /* 兜底**不写死任何绝对路径**：旧实现最后两级固定成 `D:/DeepSeek/resources/app.asar`，
+   * 安装目录一变（软件装在哪个盘、数据目录在哪个盘都可以不同）这条就永远不存在；
+   * 而 resourcesPath 在某些宿主进程里是空的 ⇒ 整条链断掉、静默降级。
+   * 三条与环境无关的推导，覆盖三种运行形态：
+   *   ① 插件被装进 asar 内 ⇒ import.meta.url 里就有 `<...>/app.asar/`，直接反推 asar 根（最可靠）；
+   *   ② 插件在 asar 外（本地 link / node_modules 挂载）⇒ 用当前进程 exe 同级 `resources`；
+   *   ③ 宿主导出的 `DSH_INSTALL_DIR`（形如 `<...>/app.asar/dsh/node_modules/@deepseek-ai/dsh`）截到 asar 根。
+   * 末尾按路径去重（同一文件只探一次）。 */
+  const asarFrom = (urlLike) => {
+    const s = String(urlLike || '');
+    const at = s.indexOf('/app.asar/');
+    return at > 0 ? fileURLToPath(s.slice(0, at + '/app.asar'.length)) : '';
+  };
+  const selfAsar = asarFrom(import.meta.url);
+  if (selfAsar) {
+    out.push({ source: 'self/app.asar', path: join(selfAsar, ...rel) });
+    out.push({ source: 'self/app.asar.unpacked', path: join(selfAsar + '.unpacked', ...rel) });
+  }
   const exe = typeof process.execPath === 'string' ? process.execPath : '';
   if (exe) {
     const resFromExe = join(dirname(exe), 'resources');
     out.push({ source: 'execPath/resources/app.asar', path: join(resFromExe, 'app.asar', ...rel) });
     out.push({ source: 'execPath/resources/app.asar.unpacked', path: join(resFromExe, 'app.asar.unpacked', ...rel) });
   }
-  out.push({ source: 'abs:D:/DeepSeek/resources/app.asar', path: join('D:/DeepSeek/resources/app.asar', ...rel) });
-  out.push({ source: 'abs:D:/DeepSeek/resources/app.asar.unpacked', path: join('D:/DeepSeek/resources/app.asar.unpacked', ...rel) });
+  const envAsar = asarFrom(String(process.env.DSH_INSTALL_DIR || '').replace(/\\/g, '/'));
+  if (envAsar && envAsar !== selfAsar) {
+    out.push({ source: 'DSH_INSTALL_DIR/app.asar', path: join(envAsar, ...rel) });
+    out.push({ source: 'DSH_INSTALL_DIR/app.asar.unpacked', path: join(envAsar + '.unpacked', ...rel) });
+  }
   const seen = new Set();
   return out.filter((c) => (seen.has(c.path) ? false : (seen.add(c.path), true)));
 }
