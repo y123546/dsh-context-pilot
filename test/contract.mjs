@@ -669,9 +669,12 @@ ok('R16.13 文案：m5 为两种「非插件压缩」提供标签（不与「强
   api14.takeIntent('sess-14');
   /* ③ 决策行要求（把沉默变成可检查产物） */
   const card14 = api14.renderCard({ ratio: 0.5, minRatio: 0.3, criticalRatio: 0.75, retainRatio: 0.16, retainTokens: 160000, usedTokens: 500000 }) ?? '';
-  ok('R16.14 决策卡：要求**先落一行决策**（含「不压」这一支）',
-    /先落一行决策/.test(card14) && /压缩决策：不压/.test(card14),
-    '仍只对「调用」提要求 ⇒ 沉默仍是零成本零证据（评审原话）');
+  /* R105（2026-01-01 用户截图）：卡片每个 pre-step 都注入，旧文案要求「本轮开头先落一行决策」
+   * ⇒ 模型把「每轮」读成「每一步」⇒ 每步贴一行，满屏「压缩决策：不压…」。
+   * 改为：卡只是信息位，**不要求任何格式行**；只有真决定压缩时才用一句话说明理由。 */
+  ok('R105 决策卡：明确**不要求**写「压缩决策」格式行（每步刷屏的根因）',
+    /不需要写「压缩决策」格式行/.test(card14) && !/本轮开头先落一行决策/.test(card14),
+    '仍要求固定格式决策行 ⇒ 卡片每轮注入时模型会把「每轮」读成「每一步」而重复贴');
   /* ④ 不作为的代价显式化（删掉「无需任何操作」这句替模型背书的话） */
   ok('R16.14 决策卡：不再出现「无需任何操作」，改为讲清系统代压的代价',
     !/无需任何操作/.test(card14) && /系统会代替你压缩/.test(card14) && /已过期的事实/.test(card14),
@@ -771,9 +774,9 @@ ok('R16.14 接线：趋势数据（增量/触线轮数）由 m2 现算并注入�
   ok('R43 中文守卫：模式说明**除代码标识符外全中文**（剥掉反引号片段后不得残留拉丁字母）',
     mode43.length > 40 && !/[A-Za-z]/.test(mode43.replace(/`[^`]*`/g, '')),
     `去代码后实际：${JSON.stringify(mode43.replace(/`[^`]*`/g, ''))}`);
-  ok('R16.15/R27 决策行：要求绑定**提醒通道**（卡每轮一张）且**一轮只写一次**',
-    /本轮开头先落一行决策/.test(card15) && /一轮只写一次/.test(card15),
-    '决策行要求与提醒通道脱钩（卡不出现却要求写）/ 或没写清"一轮只写一次" ⇒ 多步轮次里每步都贴一行');
+  ok('R105 决策行：取消格式要求，只在真压缩时才用一句话说明理由',
+    /不需要写「压缩决策」格式行/.test(card15) && /才用一句话说明理由/.test(card15),
+    '仍把决策行当必答项 ⇒ 多步轮次里每步都贴一行（用户实测满屏）');
   const cardDecl = api15.renderCard({ ratio: 0.5, minRatio: 0.3, criticalRatio: 0.75, retainRatio: 0.16, retainTokens: 160000, tierName: 'heavy', tierDeclared: true }) ?? '';
   const cardUnd = api15.renderCard({ ratio: 0.5, minRatio: 0.3, criticalRatio: 0.75, retainRatio: 0.16, retainTokens: 160000, tierName: 'standard', tierDeclared: false }) ?? '';
   ok('R16.15 卡给出**当前档位**（已登记 / 兜底两态可辨；R19 起用中文说法）',
@@ -3706,14 +3709,9 @@ console.log('\n== 6.32 R27：决策卡去噪 + 决策行作用域 ==');
     state: { m3: { effortDiag: {}, effortSkips: {} } }, readCfg: () => ({ enabled: true, effortEnabled: true, effortCooldownMs: 30000 }),
     getDefineTool: () => (s) => s,
   }).renderBrief({ ok: true, current: 'high', efforts: ['low', 'high', 'max'] }) ?? '';
-  ok('R27 文本级：卡里写明「一轮只写一次 / 中途改了决定再补一行 / 其余步骤不要重复」',
-    /本轮开头先落一行决策/.test(cardText27) && /一轮只写一次/.test(cardText27)
-    && /中途真的改了决定/.test(cardText27) && /其余步骤不要重复/.test(cardText27),
+  ok('R105 文本级：卡明确**不要求**写决策行（每步刷屏的根因）',
+    /不需要写「压缩决策」格式行/.test(cardText27) && !/本轮开头先落一行决策/.test(cardText27),
     `实际卡：${cardText27.slice(0, 220)}`);
-  ok('R27 文本级：换档教学写明「每轮开头评估并落一行 / 中途真的换档再补一行 / 其余步骤不重复」',
-    /每轮开头评估一次并落一行档位决策/.test(effBrief27) && /一轮只写一次/.test(effBrief27)
-    && /中途真的换档（升\/降）时\*\*再补一行\*\*/.test(effBrief27),
-    `实际教学：${effBrief27.slice(0, 200)}`);
   ok('R27 文本级：一次性说明保持「以卡为准」（卡仍每轮一张，承诺无需改口径）',
     /以卡为准/.test(briefText27) && !/卡是稀疏的/.test(briefText27),
     `实际说明：${briefText27.slice(0, 200)}`);
