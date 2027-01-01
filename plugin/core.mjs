@@ -427,9 +427,19 @@ function candidatesOf({ envKey, rel }) {
     out.push({ source: 'resourcesPath/app.asar', path: join(res, 'app.asar', ...rel) });
     out.push({ source: 'resourcesPath/app.asar.unpacked', path: join(res, 'app.asar.unpacked', ...rel) });
   }
+  /* 硬编码兜底不能钉死单一安装路径：本机 DSH 已从 D:\DeepSeek 迁到 D:\Deepseekharness，
+   * 旧兜底那条以前必然静默失效（resourcesPath 缺失时整条链就断了）。
+   * 改为先由当前进程 exe 推导 resources，再补历史路径；末尾去重（同一路径只探一次）。 */
+  const exe = typeof process.execPath === 'string' ? process.execPath : '';
+  if (exe) {
+    const resFromExe = join(dirname(exe), 'resources');
+    out.push({ source: 'execPath/resources/app.asar', path: join(resFromExe, 'app.asar', ...rel) });
+    out.push({ source: 'execPath/resources/app.asar.unpacked', path: join(resFromExe, 'app.asar.unpacked', ...rel) });
+  }
   out.push({ source: 'abs:D:/DeepSeek/resources/app.asar', path: join('D:/DeepSeek/resources/app.asar', ...rel) });
   out.push({ source: 'abs:D:/DeepSeek/resources/app.asar.unpacked', path: join('D:/DeepSeek/resources/app.asar.unpacked', ...rel) });
-  return out;
+  const seen = new Set();
+  return out.filter((c) => (seen.has(c.path) ? false : (seen.add(c.path), true)));
 }
 
 async function loadFromOfficial({ pkgImport, exportName, envKey, rel }) {

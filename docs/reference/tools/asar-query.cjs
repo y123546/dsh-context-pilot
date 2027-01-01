@@ -33,9 +33,25 @@ const getArg = (name, def) => {
 };
 const has = (name) => args.includes('--' + name);
 
-const ASAR = getArg('asar', 'D:\\DeepSeek\\resources\\app.asar');
+/* 默认 asar 路径不能钉死单一安装目录（DSH 安装位置会变：本机已从 D:\DeepSeek 迁到 D:\Deepseekharness）。
+ * 顺序：--asar > $DSH_ASAR > process.resourcesPath > exe 同级 resources > 历史路径，取第一个存在的。 */
+const asarCandidates = () => {
+  const out = [];
+  if (process.env.DSH_ASAR) out.push(process.env.DSH_ASAR);
+  const res = typeof process.resourcesPath === 'string' ? process.resourcesPath : '';
+  if (res) out.push(path.join(res, 'app.asar'));
+  const exe = typeof process.execPath === 'string' ? process.execPath : '';
+  if (exe) out.push(path.join(path.dirname(exe), 'resources', 'app.asar'));
+  /* 本机实测过的安装目录（DSH 在 D:\DeepSeek 与 D:\Deepseekharness 之间迁移过）。 */
+  out.push('D:\\Deepseekharness\\resources\\app.asar');
+  out.push('D:\\DeepSeek\\resources\\app.asar');
+  out.push('C:\\Program Files\\DeepSeek\\resources\\app.asar');
+  return out;
+};
+const triedAsar = asarCandidates();
+const ASAR = getArg('asar', '') || triedAsar.find((p) => fs.existsSync(p)) || triedAsar[0];
 if (!fs.existsSync(ASAR)) {
-  console.error('asar 不存在：' + ASAR + '\n（用 --asar 指定，或确认 DSH 安装路径）');
+  console.error('asar 不存在：' + ASAR + '\n可用 --asar <路径> 或环境变量 DSH_ASAR 指定。已尝试：\n  ' + triedAsar.join('\n  '));
   process.exit(1);
 }
 

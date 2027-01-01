@@ -1,12 +1,13 @@
 {
   "provenance": {
-    "sessionEvents": "官方包 @deepseek-ai/dsh-session 0.2.1-rc.2（已升级） 的 lib/types/known-event-types.js（权威清单）",
-    "hookEvents": "D:\\DeepSeek\\resources\\app.asar 内 @deepseek-ai 各包扫描 ctx.on(...) / dispatch.waterfall(...)（1631 个文件）",
-    "extractedAt": "2026-10-17T09:52:23.568Z",
+    "sessionEvents": "官方包 @deepseek-ai/dsh-session （未标注） 的 lib/types/known-event-types.js（权威清单）",
+    "hookEvents": "D:/Deepseekharness/resources/app.asar 内 @deepseek-ai 各包扫描 ctx.on(...) / dispatch.waterfall(...)（1521 个文件）",
+    "extractedAt": "2027-01-01T07:30:13.581Z",
     "purpose": "插件契约守卫：插件用到的会话事件 / hook 事件必须 ⊆ 本清单；升级 DSH 后重跑刷新本文件。",
     "caution": "服务名不纳入本快照（host 服务不以字面量 provide，扫描不可靠）⇒ 服务契约靠升级后冒烟。"
   },
   "sessionEvents": [
+    "action-cards/decision",
     "agent-preset/selected",
     "approval/asked",
     "approval/decided",
@@ -21,6 +22,7 @@
     "compaction/summary",
     "deliverables/presented",
     "developer/message",
+    "environment/change",
     "feedback/message-delete",
     "feedback/message-put",
     "feedback/record",
@@ -50,6 +52,7 @@
     "subagent/model-selection-policy",
     "system/message",
     "team/member",
+    "team/mode",
     "team/task",
     "todo/write",
     "tool-workflow/agent-end",
@@ -65,6 +68,7 @@
     "user/message",
     "web/deepseek-search-llm-request",
     "working-directory/change",
+    "workspace-root/change",
     "workspace/changes"
   ],
   "hookEvents": [
@@ -75,13 +79,16 @@
     "agent/inbox/claimed",
     "agent/inbox/discarded",
     "agent/inbox/inserted",
+    "agent/paused",
     "agent/pre-step",
     "agent/request",
-    "agent/request-error",
+    "agent/request-finish",
+    "agent/resumed",
     "agent/status",
     "agent/turn-stopping",
     "compaction/summary-error",
     "llm/adapters-updated",
+    "llm/models-updated",
     "llm/stream",
     "session/created",
     "session/disposed",

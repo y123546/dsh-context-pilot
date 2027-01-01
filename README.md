@@ -1,6 +1,6 @@
 # dsh-context-pilot — DSH 上下文智能压缩 + 智能思考插件
 
-**当前版本 `v0.1.96`** · 逐版本更新见 [`docs/changelog.md`](docs/changelog.md) · 逐里程碑见 [`docs/milestones.md`](docs/milestones.md)。
+**当前版本 `v0.1.98`** · 逐版本更新见 [`docs/changelog.md`](docs/changelog.md) · 逐里程碑见 [`docs/milestones.md`](docs/milestones.md)。
 
 > 面板名「上下文智能压缩」。一句话：**让长会话的上下文压力可见、可控，并把「何时压缩、留多少」交给模型决定**——
 > 用工具调用触发、在下一步开始前落地，**本轮不中断、不注入消息、不伪造用户发言**。

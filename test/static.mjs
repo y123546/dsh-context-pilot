@@ -302,6 +302,11 @@ ok('开发挂载仍完整：plugin/package.json 有 dsh.bundle.patch（缺则 no
 }
 ok('版本一致：根与 plugin 清单的 version 相同（避免市场显示错版本）',
   rootPkg.version === plugPkg.version, `root=${rootPkg.version} plugin=${plugPkg.version}`);
+/* 同一份 client 配置在两处各写一遍，漏改一处就会「本地 link 挂载有某开关、正式安装没有」
+ * （反向也是），界面表现差异极难定位 ⇒ 直接钉死两处逐字相同。 */
+ok('client 配置同源：根与 plugin 清单的 dsh.client 逐字一致',
+  JSON.stringify(rootPkg.dsh?.client) === JSON.stringify(plugPkg.dsh?.client),
+  `root=${JSON.stringify(rootPkg.dsh?.client)} plugin=${JSON.stringify(plugPkg.dsh?.client)}`);
 ok('README 含可直接复制的安装命令（市场要求）',
   /dsh plugin --profile \w+ add \S+/.test(readmeSrc) && /## 安装/.test(readmeSrc),
   'README 缺「dsh plugin --profile <p> add <包名>」形式的安装命令 ⇒ 用户无法复制使用');

@@ -277,9 +277,16 @@ ok('关键实证结论固化在 effort.mjs 文件头',
 ok('读档唯一可靠路径仍是 requestHeader（代码与文档一致）',
   /agent\?\.session\?\.requestHeader\?\.\(\)/.test(effort),
   'effort.mjs 未走 requestHeader 读档 ⇒ 与调查结论不符');
-// 参考实现已存档（router-laya 的 agent/request 路线）
-ok('router-laya 参考源码已存档', existsSync(join(ROOT, '.data', 'ref', 'router-laya-index.js')),
-  '缺少 .data/ref/router-laya-index.js（参考实现证据）');
+/* 参考实现（router-laya 的 agent/request 路线）是**本地取证材料**，落在 .data/ref/（.gitignore 排除）。
+ * 所以全新克隆里它必然不存在——拿它当硬断言，等于每次 clone 都红一次（已踩）。
+ * 结论本身由上面的 docs 断言在守；这里只在文件存在时校验非空。 */
+const layaRef = join(ROOT, '.data', 'ref', 'router-laya-index.js');
+if (existsSync(layaRef)) {
+  ok('router-laya 参考源码已存档且非空', readFileSync(layaRef, 'utf8').trim().length > 0,
+    '.data/ref/router-laya-index.js 为空');
+} else {
+  console.log('  ⚠️ 跳过 router-laya 参考源码校验（.data/ref/ 属本地取证材料，不入库）');
+}
 
 /* ═══════════ ⑦ dump 工具可跑通 ═══════════ */
 console.log('\n== 6. dump 工具自检（--field / --history-acts）==');

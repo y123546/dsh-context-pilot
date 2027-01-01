@@ -25,7 +25,21 @@ const getArg = (name, def) => {
   return i >= 0 && args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : def;
 };
 
-const ASAR = getArg('asar', 'D:\\DeepSeek\\resources\\app.asar');
+/* 默认 asar 路径按候选链探测，不钉死单一安装目录（DSH 安装位置会变）。 */
+const asarCandidates = () => {
+  const out = [];
+  if (process.env.DSH_ASAR) out.push(process.env.DSH_ASAR);
+  const res = typeof process.resourcesPath === 'string' ? process.resourcesPath : '';
+  if (res) out.push(require('node:path').join(res, 'app.asar'));
+  const exe = typeof process.execPath === 'string' ? process.execPath : '';
+  if (exe) out.push(require('node:path').join(require('node:path').dirname(exe), 'resources', 'app.asar'));
+  /* 本机实测过的安装目录（DSH 在 D:\DeepSeek 与 D:\Deepseekharness 之间迁移过）。 */
+  out.push('D:\\Deepseekharness\\resources\\app.asar');
+  out.push('D:\\DeepSeek\\resources\\app.asar');
+  return out;
+};
+const triedAsar = asarCandidates();
+const ASAR = getArg('asar', '') || triedAsar.find((p) => fs.existsSync(p)) || triedAsar[0];
 const SESSION_PKG = getArg('session', '');
 const SESSION_VERSION = getArg('session-version', '（未标注）');
 const OUT = getArg('out', 'docs/reference/dsh-contract.json');
