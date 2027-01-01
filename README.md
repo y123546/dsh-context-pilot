@@ -1,6 +1,6 @@
 # dsh-context-pilot — DSH 上下文智能压缩 + 智能思考插件
 
-**当前版本 `v0.1.101`** · 逐版本更新见 [`docs/changelog.md`](docs/changelog.md) · 逐里程碑见 [`docs/milestones.md`](docs/milestones.md)。
+**当前版本 `v0.1.102`** · 逐版本更新见 [`docs/changelog.md`](docs/changelog.md) · 逐里程碑见 [`docs/milestones.md`](docs/milestones.md)。
 
 > 面板名「上下文智能压缩」。一句话：**让长会话的上下文压力可见、可控，并把「何时压缩、留多少」交给模型决定**——
 > 用工具调用触发、在下一步开始前落地，**本轮不中断、不注入消息、不伪造用户发言**。
@@ -57,23 +57,14 @@ dsh plugin --profile web add github:y123546/dsh-context-pilot
 安装后**重启 DSH** 生效（bundle 资格由本包 `package.json` 的 `dsh.bundle.patch` 声明，
 patch 文件：`plugin/cordis.patch.yml`）。
 
-### ⚠️ 前置条件：必须有压缩后端，否则插件压不了任何东西
+### ⚠️ 压缩执行依赖官方 `compaction` 服务
 
-本插件**不做摘要**，只决定「何时压、留多少」，真正执行压缩的是官方 `compaction` 服务。
-所以装完本插件**还要确认压缩后端在运行**，否则每轮照常显示读数、照常出决策卡，
-但真到执行时会写一条 `未执行（缺少压缩后端）` 就跳过——看起来像「模型没决定压」，实际是没有后端。
+本插件**不做摘要**，只决定「何时压、留多少」；真正执行压缩的是官方 `compaction` 服务
+（由 agent preset 作用域提供，正常 profile 开箱就有，**不需要**额外启用根层 `compaction-basic`）。
 
-```bash
-dsh plugin --profile <profile> list          # 看 compaction-basic 是否为 enabled
-dsh plugin --profile <profile> enable compaction-basic
-dsh plugin --profile <profile> enable command-compact      # 可选：/compact 手动压缩
-dsh plugin --profile <profile> enable tool-result-pruner   # 可选：压缩前先修剪超长工具输出
-```
-
-也可以让我在对话里直接查/开：走 `plugin_manager` 的 `set_plugin`。
-
-> v0.1.101 起，后端缺失会**写进 HUD 动作流与面板状态**（`compactBackend: missing`），
-> 不再只躺在日志里——之前正是这个静默让「装了但从不压缩」长期看不见。
+若该服务解析不到（preset 被换掉 / 官方包缺件），每轮照常显示读数、照常出决策卡，
+但真到执行时会跳过——此时 HUD 动作流会出现一条 `未执行（缺少压缩后端）`（v0.1.101 起），
+不再只躺在日志里。看到这条就去查 profile 的 agent preset 是否还带 `compaction-basic`。
 
 <details>
 <summary>本地开发挂载（本机已实测的路径）</summary>

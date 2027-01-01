@@ -122,6 +122,29 @@ export function createM3Compaction(deps) {
     } catch { return Math.min(M3.criticalRatio, cap); }
   };
 
+  /* ═══ R106（2026-01-01）：**压缩后端缺失必须可见** ═══
+   * 旧实现只写 log ⇒ 界面上完全看不出「压缩从未执行」，用户会把「没有后端」误读成
+   * 「模型没决定压」。现在写进 HUD 动作流（formatAct 统一格式，不依赖 locale）。
+   * 节流用**独立下限 60s**（不能借用 sweepMinIntervalMs：面板允许把它设 0=关闭冷却，
+   * 那会让这条提示每步刷屏）；每会话按 sid 记时间戳并 SET_CAP 有界化（否则长跑无界增长）。 */
+  const NO_BACKEND_MIN_MS = 60_000;
+  const noteNoBackend = (sid) => {
+    try {
+      const nowNs = Date.now();
+      const gap = Math.max(NO_BACKEND_MIN_MS, Number(M3.sweepMinIntervalMs) || 0);
+      state.m3.noBackendAt = state.m3.noBackendAt ?? {};
+      if (nowNs - (state.m3.noBackendAt[sid] ?? 0) < gap) return;
+      state.m3.noBackendAt[sid] = nowNs;
+      const keysNb = Object.keys(state.m3.noBackendAt);
+      if (keysNb.length > SET_CAP) {
+        const oldest = keysNb.reduce((a, b) => (state.m3.noBackendAt[a] <= state.m3.noBackendAt[b] ? a : b));
+        if (oldest !== sid) delete state.m3.noBackendAt[oldest];
+      }
+      const nk = formatAct('no-backend');
+      recordHudAct?.(sid, nk);
+      publishHud?.({ hudLastAct: nk });
+    } catch { /* HUD 出口失败不影响主流程 */ }
+  };
 
   /**
    * B2（审查）：measure + pressure 读取**收敛为单一来源**——
@@ -685,19 +708,7 @@ export function createM3Compaction(deps) {
           why: 'no-compaction-service', trigger: wanted ? 'context-overflow' : 'pressure', read: false,
         });
         log('warn', `M3.5 pre-step 先压：解析不到作用域 compaction，跳过（意图保留待下次）`);
-        /* R106（2026-01-01 用户实测反馈）：**后端缺失必须可见**。旧实现只写 log ⇒ 界面上
-         * 完全看不出「压缩从未执行」，把「没有压缩后端」误当成「模型没决定压」。
-         * 现在同时写进 HUD 动作流与面板状态；每会话按 sweepMinIntervalMs 节流，避免每步刷屏。 */
-        try {
-          const nowNs = Date.now();
-          state.m3.noBackendAt = state.m3.noBackendAt ?? {};
-          if (nowNs - (state.m3.noBackendAt[sid] ?? 0) >= M3.sweepMinIntervalMs) {
-            state.m3.noBackendAt[sid] = nowNs;
-            const nk = new Date().toTimeString().slice(0, 5) + ' · 未执行（缺少压缩后端）';
-            recordHudAct?.(sid, nk);
-            publishHud?.({ hudLastAct: nk, compactBackend: 'missing' });
-          }
-        } catch { /* HUD 出口失败不影响主流程 */ }
+        noteNoBackend(sid);
         return;
       }
       /* ═══ R71（F-14 调查结论；真机数字见 milestones R5 一节）═══
@@ -975,17 +986,7 @@ export function createM3Compaction(deps) {
       const compaction = resolveCompactionFor(agent);
       if (!compaction.service) {
         log('warn', `M3 idle 扫除：解析不到作用域 compaction（${JSON.stringify(compaction.probe)}）`);
-        /* R106：同 pre-step —— 后端缺失要在界面上可见，而不是只躺在日志里。 */
-        try {
-          const nowNs2 = Date.now();
-          state.m3.noBackendAt = state.m3.noBackendAt ?? {};
-          if (nowNs2 - (state.m3.noBackendAt[sid] ?? 0) >= M3.sweepMinIntervalMs) {
-            state.m3.noBackendAt[sid] = nowNs2;
-            const nk2 = new Date().toTimeString().slice(0, 5) + ' · 未执行（缺少压缩后端）';
-            recordHudAct?.(sid, nk2);
-            publishHud?.({ hudLastAct: nk2, compactBackend: 'missing' });
-          }
-        } catch { /* HUD 出口失败不影响主流程 */ }
+        noteNoBackend(sid);
         return;
       }
       state.m3.acts += 1;

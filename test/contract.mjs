@@ -714,9 +714,9 @@ ok('R16.13 文案：m5 为两种「非插件压缩」提供标签（不与「强
     msg: (e) => String(e), log: () => {}, schedule: () => {}, state: { m3: {} },
     readCfg: () => ({ enabled: true, effortEnabled: true, effortCooldownMs: 30000 }), getDefineTool: () => (sp) => sp,
   }).renderBrief({ ok: true, current: 'high', efforts: ['low', 'high', 'max'] }) ?? '';
-  ok('R16.14 换档教学：阶段变化要留一行档位决策（含「保持」）',
-    /档位决策：保持/.test(eBrief14) && /要写出来/.test(eBrief14),
-    '换档侧仍只对「切换」提要求 ⇒ 与压缩侧同一个缺陷（评审：两次独立复现）');
+  ok('R105 换档教学：不要求写格式行（与压缩卡同口径）',
+    /换档不需要写格式行/.test(eBrief14) && !/每轮开头评估一次并落一行档位决策/.test(eBrief14),
+    '换档侧仍强制要求写档位决策行 ⇒ 与压缩卡自相矛盾、每步刷屏（用户实测）');
 }
 const m3src14 = read('m3.compact.mjs'); // ⚠️ m3src 在本文件稍后声明 ⇒ 就地取，避免 TDZ
 ok('R16.14 接线：趋势数据（增量/触线轮数）由 m2 现算并注入卡片；m3 标注「系统代压」',
@@ -3866,7 +3866,7 @@ console.log('\n== 6.35 R31：检测到重复才注入 ==');
   api31.noteSessionEvent(sess31, msg31(1, 2, '压缩决策：不压｜占用 60%｜理由：空间充足。'));
   const a2 = await at31(3, 1);
   ok('R31 行为级：同轮累计 ≥2 条 ⇒ 认定"重复"并注入备注（落在重复之后的下一步）',
-    a2?.repeatNudge === true && /本轮决策行\*\*只需写一次\*\*/.test(a2?.text ?? ''),
+    a2?.repeatNudge === true && /不需要写决策行/.test(a2?.text ?? ''),
     `实际 ${JSON.stringify(String(a2?.text ?? '').slice(0, 60))}`);
   const a3 = await at31(4, 1);
   ok('R31 行为级：投过之后**退避**——紧接着的步骤不再重复投（避免自己变成噪声源）',
@@ -3959,7 +3959,7 @@ console.log('\n== 6.36 R35：持续重复上报面板 + 可复制纠正文案 ==
   await at35(7, 1);
   ok('R35 行为级：同轮 ≥6 条 ⇒ 上报面板一行（现状 + **可直接复制的纠正文案**）并 publishHud',
     acts35.length === 1 && /决策行重复 6 次\/轮/.test(acts35[0].t) && /可直接复制：/.test(acts35[0].t)
-    && /每轮开头写一次即可/.test(acts35[0].t) && /其余步骤不要再重复/.test(acts35[0].t)
+    && /不需要\*\*写格式行/.test(acts35[0].t) && /其余步骤不要再重复/.test(acts35[0].t)
     && huds35.length === 1 && /决策行重复 6/.test(huds35[0].hudLastAct ?? '')
     && /请停止在每个步骤重复写决策行/.test(st35.m2.repeatFixText ?? ''),
     `实际 acts=${JSON.stringify(acts35)}｜hud=${JSON.stringify(huds35[0])}`);
@@ -4217,6 +4217,11 @@ console.log('\n== 6.39 R39：保留预算真实口径折算 ==');
     && pkgPlug48.engines?.dsh === pkgRoot48.engines?.dsh,
     `实际 root=${JSON.stringify(pkgRoot48.engines)} plugin=${JSON.stringify(pkgPlug48.engines)}`
     + '（两处必须同源：npm 安装读根清单、本地 junction 读 plugin 清单）');
+  /* R105b（2026-01-01 用户明确要求）：兼容范围收紧为 `>=0.4.0-rc.2` 且**不写上界**。
+   * 只校验「有预发布后缀」会让下界被误改成 0.2.x 也全绿 ⇒ 把下界值本身钉住。 */
+  ok('R105b 兼容：`engines.dsh` 下界正是 `>=0.4.0-rc.2` 且无上界（用户指定）',
+    (pkgRoot48.engines?.dsh ?? '').startsWith('>=0.4.0-rc.2') && !/</.test(pkgRoot48.engines?.dsh ?? ''),
+    `实际 root=${JSON.stringify(pkgRoot48.engines)}`);
   /* R48：0.2.1 的 `contextBreakdown` wire.view 返回**扁平**三行（与 0.2.0-rc.2 逐字相同）。 */
   const sb48 = core48.summarizeBreakdown;
   const flat48 = sb48({ systemTokens: 2162, toolsTokens: 15751, messageTokens: 244360 });
@@ -6305,7 +6310,51 @@ ok('R75（S4）：client 只剩**一份** unwrapEnv，面板复用模块级实�
     })(),
     "每轮都提醒 ⇒ 噪声");
 }
+/* ═══ R106（2026-01-01）：压缩后端缺失必须可见（此前只写日志，界面看不出「从未压缩」） ═══ */
+{
+  const m3Mod106 = await import(pathToFileURL(join(PLUGIN, 'm3.compact.mjs')).href);
+  const acts106 = [];
+  const huds106 = [];
+  const st106 = { m3: { preStepErrors: {}, sweeps: {} } };
+  const api106 = m3Mod106.createM3Compaction({
+    state: st106, log: () => {}, msg: (e) => String(e), pick: (...a) => a.find((x) => x != null),
+    tryOf: (f) => { try { return { value: f(), error: null }; } catch (e) { return { value: undefined, error: String(e) }; } },
+    nfmt: (n) => String(n), errCodeOf: (e) => String(e?.code ?? 'err'), schedule: () => {},
+    svc: (k) => (k === 'tokenMeter'
+      ? { measure: () => ({ totalTokens: 900000, surfaceTokens: 500000, nodes: [] }) }
+      : k === 'sessionProjections'
+        ? { stateOf: () => ({ contextWindow: 1000000, pressureTokens: 800000, surfaceTokens: 500000, sampledSurfaceTokens: 500000 }) }
+        : null),
+    projectedFromPressure: () => ({ used: 800000, projected: 800000, reported: 800000, surface: 500000, sampled: 500000, basis: 'test' }),
+    /* sweepMinIntervalMs 设 0 是刻意为之：面板允许把它设 0=关闭强制压缩冷却，
+     * 那条路径下节流必须靠独立下限 60s 兜住（否则每步刷屏）。 */
+    summarizeBreakdown: () => null, M3: { criticalRatio: 0.85, sweepMinIntervalMs: 0 },
+    effEnabled: () => true, criticalCapOf: () => 0.75, engineThreshold: () => 0.8,
+    resolveCompactionFor: () => ({ service: null, via: 'unresolved', probe: {} }),
+    publishHud: (p) => huds106.push(p), recordHudAct: (sid, t) => acts106.push({ sid, t }),
+    formatAct: (reason) => '16:00 · ' + ({ 'no-backend': '未执行（缺少压缩后端）' }[reason] ?? String(reason)),
+    clearBriefed: () => {}, awaitRange: async () => null, getCompactTool: () => null,
+    COMPACT_TIMEOUT_MS: 1000, SET_CAP: 10,
+  });
+  const ag106 = { session: { id: 's106' }, id: 's106' };
+  await api106.preStepCompaction({ agent: ag106, signal: AbortSignal.timeout(2000) });
+  ok('R106 行为级：pre-step 解析不到压缩后端 ⇒ 写 HUD 动作流（不再只写 log）',
+    acts106.length === 1 && /未执行（缺少压缩后端）/.test(acts106[0].t) && acts106[0].sid === 's106' && huds106.length === 1,
+    `实际 acts=${JSON.stringify(acts106)} huds=${huds106.length}`);
+  await api106.preStepCompaction({ agent: ag106, signal: AbortSignal.timeout(2000) });
+  ok('R106 行为级：同一会话被节流（连续两次只写一条，不刷屏）',
+    acts106.length === 1, `实际 acts=${acts106.length}`);
+  st106.m3.noBackendAt.s106 = Date.now() - 61000;
+  await api106.preStepCompaction({ agent: ag106, signal: AbortSignal.timeout(2000) });
+  ok('R106 行为级：超过 60s 下限后可再次提醒',
+    acts106.length === 2, `实际 acts=${acts106.length}`);
+  api106.idleSweep({ session: { id: 's106b' }, id: 's106b' });
+  ok('R106 行为级：idle 扫除同样可见（第二条路径共用同一出口）',
+    acts106.length === 3 && acts106[2].sid === 's106b', `实际 acts=${JSON.stringify(acts106)}`);
+  ok('R106 源码级：HUD 标签已登记 no-backend（formatAct 统一文案，不显示内部枚举名）',
+    /reason === 'no-backend' \? '未执行（缺少压缩后端）'/.test(read('m5.hud.mjs')),
+    '标签未登记 ⇒ 动作流会显示内部枚举名');
+}
 console.log(`契约对账：${checks - failures}/${checks} 通过${failures ? `，${failures} 项失败` : ' ✅'}`);
 console.log('='.repeat(52));
 process.exit(failures ? 1 : 0);
-

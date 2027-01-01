@@ -26,10 +26,10 @@
 ### `asar-query.cjs` —— 查询 DSH 安装包
 
 ```bash
-node tools/asar-query.cjs list --filter dsh-compaction        # 列文件
-node tools/asar-query.cjs pkg   --path "/dsh/node_modules/@deepseek-ai/dsh-session/package.json"
-node tools/asar-query.cjs grep  --pattern compactIfNeeded --ext js --ctx 3
-node tools/asar-query.cjs extract --paths "/dsh/node_modules/@deepseek-ai/dsh-token-meter/lib/index.js" --out .
+node docs/reference/tools/asar-query.cjs list --filter dsh-compaction        # 列文件
+node docs/reference/tools/asar-query.cjs pkg   --path "/dsh/node_modules/@deepseek-ai/dsh-session/package.json"
+node docs/reference/tools/asar-query.cjs grep  --pattern compactIfNeeded --ext js --ctx 3
+node docs/reference/tools/asar-query.cjs extract --paths "/dsh/node_modules/@deepseek-ai/dsh-token-meter/lib/index.js" --out .
 ```
 
 asar 路径不写死：`--asar` 显式指定优先，其次 `$DSH_ASAR`、`process.resourcesPath`、exe 同级 `resources`、本机历史安装目录，取第一个存在的（安装盘符因机器而异）。
@@ -37,11 +37,11 @@ asar 路径不写死：`--asar` 显式指定优先，其次 `$DSH_ASAR`、`proce
 ### `dump-report.cjs` —— 读插件取证报告
 
 ```bash
-node tools/dump-report.cjs                  # 概览 + 尾部条目
-node tools/dump-report.cjs --tail 20        # 尾部 N 条
-node tools/dump-report.cjs --kind m3-act    # 按 reason 过滤
-node tools/dump-report.cjs --field m3.eff   # 取最近一条的某字段
-node tools/dump-report.cjs --history-acts   # 压缩历史（含 hud-acts.json）
+node docs/reference/tools/dump-report.cjs                  # 概览 + 尾部条目
+node docs/reference/tools/dump-report.cjs --tail 20        # 尾部 N 条
+node docs/reference/tools/dump-report.cjs --kind m3-act    # 按 reason 过滤
+node docs/reference/tools/dump-report.cjs --field m3.eff   # 取最近一条的某字段
+node docs/reference/tools/dump-report.cjs --history-acts   # 压缩历史（含 hud-acts.json）
 ```
 
 默认读 `plugin/.data/m1-report.json`，可用 `--report` 指定。
@@ -55,10 +55,10 @@ node tools/dump-report.cjs --history-acts   # 压缩历史（含 hud-acts.json�
 系统头有没有被保留，只有会话存储的逐帧记录能证明。
 
 ```bash
-node tools/session-records.cjs --find 16616c07 --compaction        # 逐条 compaction/summary
-node tools/session-records.cjs --find 16616c07 --shadowed 15513    # 该 seq 是否被阴影化过
-node tools/session-records.cjs --find 16616c07 --from 18300 --type 'compaction/*'
-node tools/session-records.cjs <session.v4.jsonl.zstd> --json
+node docs/reference/tools/session-records.cjs --find 16616c07 --compaction        # 逐条 compaction/summary
+node docs/reference/tools/session-records.cjs --find 16616c07 --shadowed 15513    # 该 seq 是否被阴影化过
+node docs/reference/tools/session-records.cjs --find 16616c07 --from 18300 --type 'compaction/*'
+node docs/reference/tools/session-records.cjs <session.v4.jsonl.zstd> --json
 ```
 
 `--find <子串>` 在 `~/.dsh/sessions` 下找**最新**一个路径含该子串的会话文件。

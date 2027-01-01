@@ -72,7 +72,9 @@ export function createM5Hud(deps) {
            * 「强制压缩 / 智能压缩」区分开，否则用户会以为插件压了却没记录。 */
           : reason === 'engine-auto' ? '引擎自动压缩'
             : reason === 'engine-manual' ? '手动压缩（/compact）'
-              : String(reason ?? '');
+              /* R106：压缩后端缺失（此前只有 log）——HUD 动作流要让用户看见「没压」≠「没决定压」。 */
+              : reason === 'no-backend' ? '未执行（缺少压缩后端）'
+                : String(reason ?? '');
 
   /* B1（审查）：formatAct 统一「hh:mm · 原因 · 省 xK」模板——运行期（at 缺省=现在）与启动回填（at=记录时刻）共用 */
   const formatAct = (reason, tokens, at) => {
