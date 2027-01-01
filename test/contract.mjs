@@ -4213,8 +4213,9 @@ console.log('\n== 6.39 R39：保留预算真实口径折算 ==');
   /* 0.2.1 的 `dsh-app-boot#unmetRequirements`：**有 engines.dsh 就只看它**（peerDependencies 被忽略）；
    * `satisfies()` 用 `semver.satisfies(v, range, { includePrerelease: true })`。
    * 真 semver 7.8.5 实测：`>=0.2.0-rc.2 <0.3.0-0` ⇒ 0.2.0-rc.2 ✓ 0.2.1-rc.1 ✓；`>=0.2.0 <0.3.0` ⇒ 0.2.0-rc.2 ✗。 */
-  ok('R48 兼容：两个清单都声明 `engines.dsh` 且范围**带预发布后缀**（否则排除 0.2.0-rc.2）',
-    /^>=\d+\.\d+\.\d+-[A-Za-z0-9.]+ </.test(pkgRoot48.engines?.dsh ?? '')
+  ok('R48 兼容：两个清单都声明 `engines.dsh`，且下界带**预发布后缀**（否则预发布宿主会被排除）',
+    /* 只要求「下界是带预发布后缀的版本」——上界可有可无（v0.1.99 起刻意不写上界）。 */
+    /^>=\d+\.\d+\.\d+-[A-Za-z0-9.]+(\s|$)/.test(pkgRoot48.engines?.dsh ?? '')
     && pkgPlug48.engines?.dsh === pkgRoot48.engines?.dsh,
     `实际 root=${JSON.stringify(pkgRoot48.engines)} plugin=${JSON.stringify(pkgPlug48.engines)}`
     + '（两处必须同源：npm 安装读根清单、本地 junction 读 plugin 清单）');
