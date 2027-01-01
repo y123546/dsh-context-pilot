@@ -101,7 +101,7 @@ profile `package.json` 两处要改（以本机 `desktop` profile 为例）：
 **已完成**：M1–M5（用量读取 / 每轮注入 / 会话自说明 / HUD 弹窗 / 历史持久化）、R1–R21
 （智能思考 + 换档工具、压缩改工具触发、保留范围自算、全面审查加固、**压缩档位三选一**、
 工具后自检回执、回执按会话隔离、**用户手动改档的轮首知情**、**单档模型零注入 + 工具静默**）。**9 个域模块 + core**，`host.impl.mjs` **1836 → 518 行**。
-**测试**：contract 883 + static 85 + report 36 + boot 20 + client-render 33 = **1057 断言**全绿；关键回归均有变异验证。
+**测试**：contract 888 + static 85 + report 36 + boot 20 + client-render 33 = **1062 断言**全绿；关键回归均有变异验证。
 逐里程碑台账（含踩坑与实测数值）：[`docs/milestones.md`](docs/milestones.md)；
 早期进度历史存档：[`docs/status-archive.md`](docs/status-archive.md)。
 
