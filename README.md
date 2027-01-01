@@ -57,6 +57,24 @@ dsh plugin --profile web add github:y123546/dsh-context-pilot
 安装后**重启 DSH** 生效（bundle 资格由本包 `package.json` 的 `dsh.bundle.patch` 声明，
 patch 文件：`plugin/cordis.patch.yml`）。
 
+### ⚠️ 前置条件：必须有压缩后端，否则插件压不了任何东西
+
+本插件**不做摘要**，只决定「何时压、留多少」，真正执行压缩的是官方 `compaction` 服务。
+所以装完本插件**还要确认压缩后端在运行**，否则每轮照常显示读数、照常出决策卡，
+但真到执行时会写一条 `未执行（缺少压缩后端）` 就跳过——看起来像「模型没决定压」，实际是没有后端。
+
+```bash
+dsh plugin --profile <profile> list          # 看 compaction-basic 是否为 enabled
+dsh plugin --profile <profile> enable compaction-basic
+dsh plugin --profile <profile> enable command-compact      # 可选：/compact 手动压缩
+dsh plugin --profile <profile> enable tool-result-pruner   # 可选：压缩前先修剪超长工具输出
+```
+
+也可以让我在对话里直接查/开：走 `plugin_manager` 的 `set_plugin`。
+
+> v0.1.101 起，后端缺失会**写进 HUD 动作流与面板状态**（`compactBackend: missing`），
+> 不再只躺在日志里——之前正是这个静默让「装了但从不压缩」长期看不见。
+
 <details>
 <summary>本地开发挂载（本机已实测的路径）</summary>
 
